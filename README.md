@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://shopseal.vercel.app"><b>Live app</b></a> ·
   <a href="https://sepolia.etherscan.io/address/0x21C6DC65Cc1401E7C8c3f24172cf2606e8225881">Smart contract</a> ·
-  <a href="#demo-video">Demo video</a> ·
+  <a href="https://youtu.be/RMKYllckSu0">Demo video</a> ·
   <a href="ABSTRACT.md">Abstract</a>
 </p>
 
@@ -219,7 +219,11 @@ UPI apps may refuse payments opened from a web link. When that happens, ShopSeal
 
 ## Demo video
 
-▶️ _Link coming soon_ (3–5 minutes: register a shop with its existing QR → scan = green → paste a fake QR over it → scan = red).
+<a href="https://youtu.be/RMKYllckSu0">
+  <img src="https://img.youtube.com/vi/RMKYllckSu0/hqdefault.jpg" alt="Watch the ShopSeal demo on YouTube" width="560" />
+</a>
+
+▶️ **[Watch on YouTube](https://youtu.be/RMKYllckSu0)**: register a shop with its existing QR → scan = green → paste a fake QR over it → scan = red.
 
 ## License
 
