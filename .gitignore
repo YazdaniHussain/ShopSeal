@@ -1,0 +1,22 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+contracts/artifacts/
+contracts/cache/
+contracts/types/
+contracts/typechain-types/
+contracts/coverage/
+contracts/ignition/deployments/chain-31337/
+
+# Editor / OS
+.vercel/
+.DS_Store
+Thumbs.db
+*.log
