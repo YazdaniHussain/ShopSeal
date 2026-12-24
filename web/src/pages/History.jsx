@@ -137,7 +137,10 @@ function ShopPage({ id }) {
       <h3 className="section-label">History</h3>
       <ol className="timeline">
         {events.map((e) => {
-          const t = TIMELINE[e.type] || { title: e.type, tone: "" };
+          // An objection made BY this shop reads differently from one made AGAINST it.
+          const t = e.type === "ShopObjected" && e.byShopId === shop.id
+            ? { title: "Objected to a new QR next door", tone: "warn" }
+            : TIMELINE[e.type] || { title: e.type, tone: "" };
           return (
             <li key={e.key} className={`${t.tone} ${live.newKeys.has(e.key) ? "fresh" : ""}`}>
               <span className="tl-dot" />
@@ -145,7 +148,7 @@ function ShopPage({ id }) {
                 <strong>{t.title}</strong>
                 {e.type === "ShopRegistered" && <span className="mono">{e.upiId}</span>}
                 {e.type === "ShopObjected" && (
-                  <span>{e.shopId === shop.id ? `By shop #${e.byShopId}` : `This shop objected to shop #${e.shopId}`}</span>
+                  <span>{e.shopId === shop.id ? `By shop #${e.byShopId}, which was here first` : <a href={`#/history/${e.shopId}`}>See shop #{e.shopId}</a>}</span>
                 )}
                 {e.type === "UpiUpdated" && (
                   <span className="mono"><s>{e.oldUpiId}</s> → {e.newUpiId}</span>

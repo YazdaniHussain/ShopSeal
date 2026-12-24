@@ -25,6 +25,7 @@
 </p>
 
 > **Testnet demo.** ShopSeal runs on the Sepolia test network with made-up UPI IDs. It never sends, holds or blocks money. It only checks a QR code.
+> The register contains a few **demo shops** (names ending in "(Demo)", UPI IDs ending in `@okdemo`) in several cities, so you can see the live register, a UPI change and a neighbour-watch objection. They are not real shops.
 
 ---
 
@@ -43,6 +44,11 @@ When a customer scans the same sticker with ShopSeal, the app reads the register
 | 🟢 **Verified** | The sticker matches the shop registered at this spot. A **Pay with UPI app** button opens the original QR unchanged. |
 | 🔴 **Don't pay** | A shop is registered here, but this sticker pays someone else. Shows the real shop's name, plus the **1930** cyber-crime helpline and **cybercrime.gov.in**. |
 | 🟡 **Not registered / couldn't check** | Nothing is registered here, location is off or too rough, or the network failed. ShopSeal never shows green when it couldn't check. |
+
+### Two ways ShopSeal can be used
+
+1. **Today: the ShopSeal app.** Anyone can open https://shopseal.vercel.app (or install it), scan a shop's sticker and get an answer. That is what this project builds and demonstrates.
+2. **The bigger idea: one open register for every UPI app.** The register is a public smart contract, so **any UPI app could read it for free** and show the same green / red warning inside its own scanner. No API key, no partnership and no ShopSeal server is needed. Customers would then be protected without installing anything new. ShopSeal is a working proof of concept of that idea; it is not affiliated with any payment app.
 
 ### Why a blockchain?
 
