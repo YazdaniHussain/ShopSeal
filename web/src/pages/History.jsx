@@ -48,7 +48,7 @@ function ShopList() {
         ]}
       />
 
-      {live.status === "connecting" ? (
+      {!live.hasData ? (
         <ul className="skeleton-list">{[0, 1, 2, 3].map((i) => <li key={i}><span /><span /></li>)}</ul>
       ) : shops.length === 0 ? (
         <div className="empty">
@@ -101,7 +101,7 @@ function ShopPage({ id }) {
     return (
       <div className="page-pad">
         <AppBar title="Shop" back="#/history" />
-        {live.status === "connecting" ? <ul className="skeleton-list"><li><span /><span /></li></ul> : <p className="muted">Shop #{id} wasn't found.</p>}
+        {!live.hasData ? <ul className="skeleton-list"><li><span /><span /></li></ul> : <p className="muted">Shop #{id} wasn't found.</p>}
       </div>
     );
   }

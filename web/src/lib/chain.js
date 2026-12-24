@@ -1,31 +1,47 @@
 // Talking to the ShopSeal contract.
 // Reading uses free public RPCs (no wallet). Writing uses the user's MetaMask.
 
-import { BrowserProvider, Contract, FallbackProvider, JsonRpcProvider, Network } from "ethers";
+import { BrowserProvider, Contract, JsonRpcProvider, Network } from "ethers";
 import { SHOPSEAL_ABI } from "./abi.js";
 import { CHAIN_ID, CHAIN_ID_HEX, CHAIN_NAME, CONTRACT_ADDRESS, DEPLOY_BLOCK, RPC_URLS } from "./config.js";
 import { fromMicroDegrees } from "./geo.js";
 
 // ---------- Reading (free, no wallet) ----------
 
-let readProvider;
+// One provider per public RPC. We use one at a time (fast) and switch to the next only if it fails.
+// staticNetwork skips the extra "which chain are you?" request; JsonRpcProvider also bundles
+// requests made at the same moment into one HTTP call (batching).
+let providers;
+let current = 0;
 
-/** One provider that tries each public RPC in turn if the first one fails. */
-export function getReadProvider() {
-  if (!readProvider) {
+function allProviders() {
+  if (!providers) {
     const network = Network.from(CHAIN_ID);
-    const backends = RPC_URLS.map((url, i) => ({
-      provider: new JsonRpcProvider(url, network, { staticNetwork: network }),
-      priority: i + 1,
-      stallTimeout: 2500,
-    }));
-    readProvider = new FallbackProvider(backends, network, { quorum: 1 });
+    providers = RPC_URLS.map((url) => new JsonRpcProvider(url, network, { staticNetwork: network, batchMaxCount: 50 }));
   }
-  return readProvider;
+  return providers;
 }
 
-export function getReadContract() {
-  return new Contract(CONTRACT_ADDRESS, SHOPSEAL_ABI, getReadProvider());
+export function getReadProvider() {
+  return allProviders()[current];
+}
+
+/** Run a read; if the current RPC fails, switch to the next one and try once more. */
+async function withFallback(read) {
+  try {
+    return await read(getReadProvider());
+  } catch (err) {
+    current = (current + 1) % allProviders().length;
+    return read(getReadProvider());
+  }
+}
+
+export function getReadContract(provider = getReadProvider()) {
+  return new Contract(CONTRACT_ADDRESS, SHOPSEAL_ABI, provider);
+}
+
+export function fetchBlockNumber() {
+  return withFallback((p) => p.getBlockNumber());
 }
 
 /** Turn the contract's Shop struct into a plain JS object with degrees. */
@@ -45,16 +61,18 @@ function toShop(s) {
 }
 
 /** Read every shop, 100 at a time (the contract's page size). */
-export async function fetchAllShops() {
-  const contract = getReadContract();
-  const PAGE = 100;
-  const shops = [];
-  for (let start = 1; ; start += PAGE) {
-    const page = await contract.getShops(start, PAGE);
-    shops.push(...page.map(toShop));
-    if (page.length < PAGE) break;
-  }
-  return shops;
+export function fetchAllShops() {
+  return withFallback(async (provider) => {
+    const contract = getReadContract(provider);
+    const PAGE = 100;
+    const shops = [];
+    for (let start = 1; ; start += PAGE) {
+      const page = await contract.getShops(start, PAGE);
+      shops.push(...page.map(toShop));
+      if (page.length < PAGE) break;
+    }
+    return shops;
+  });
 }
 
 export async function fetchShop(id) {
@@ -66,9 +84,9 @@ export async function fetchShop(id) {
 const LOG_CHUNK = 40_000; // public RPCs limit how many blocks one log query may cover
 const blockTimeCache = new Map();
 
-async function blockTime(blockNumber) {
+async function blockTime(provider, blockNumber) {
   if (!blockTimeCache.has(blockNumber)) {
-    const block = await getReadProvider().getBlock(blockNumber);
+    const block = await provider.getBlock(blockNumber);
     blockTimeCache.set(blockNumber, block ? block.timestamp : null);
   }
   return blockTimeCache.get(blockNumber);
@@ -96,17 +114,20 @@ function toEvent(log) {
  * All contract events between two blocks (newest first), with block timestamps.
  * Splits big ranges into chunks so public RPCs accept the queries.
  */
-export async function fetchEvents(fromBlock = DEPLOY_BLOCK, toBlock) {
-  const contract = getReadContract();
-  const latest = toBlock ?? (await getReadProvider().getBlockNumber());
-  const events = [];
-  for (let start = fromBlock; start <= latest; start += LOG_CHUNK) {
-    const end = Math.min(start + LOG_CHUNK - 1, latest);
-    const logs = await contract.queryFilter("*", start, end);
-    events.push(...logs.filter((l) => l.eventName).map(toEvent));
-  }
-  await Promise.all(events.map(async (e) => (e.timestamp = await blockTime(e.blockNumber))));
-  return events.reverse();
+export function fetchEvents(fromBlock = DEPLOY_BLOCK, toBlock) {
+  return withFallback(async (provider) => {
+    const contract = getReadContract(provider);
+    const latest = toBlock ?? (await provider.getBlockNumber());
+    const events = [];
+    for (let start = fromBlock; start <= latest; start += LOG_CHUNK) {
+      const end = Math.min(start + LOG_CHUNK - 1, latest);
+      const logs = await contract.queryFilter("*", start, end);
+      events.push(...logs.filter((l) => l.eventName).map(toEvent));
+    }
+    // All block lookups start together, so the provider sends them as one batched request.
+    await Promise.all(events.map(async (e) => (e.timestamp = await blockTime(provider, e.blockNumber))));
+    return events.reverse();
+  });
 }
 
 // ---------- Writing (needs MetaMask) ----------

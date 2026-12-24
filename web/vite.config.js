@@ -14,7 +14,7 @@ export default defineConfig({
         name: "ShopSeal: Verify before you pay",
         short_name: "ShopSeal",
         description: "Check a shop's UPI QR sticker against its blockchain registration before paying.",
-        theme_color: "#0a5f8a",
+        theme_color: "#0b57a4",
         background_color: "#f6f3ee",
         display: "standalone",
         start_url: "/",

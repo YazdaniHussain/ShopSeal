@@ -27,7 +27,7 @@ const HOW = [
 
 export default function Home() {
   const live = useLive();
-  const loading = live.status === "connecting";
+  const loading = !live.hasData;
   const names = Object.fromEntries(live.shops.map((s) => [s.id, s.name]));
   const activeShops = live.shops.filter((s) => s.active).length;
   const alerts = neighbourAlerts(live.shops);
