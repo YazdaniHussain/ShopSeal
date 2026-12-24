@@ -99,3 +99,13 @@ export function verifyScan({ upiId, location, shops, now = Date.now() / 1000, hi
 
   return result("yellow", "not-registered");
 }
+
+/** Newer, not-yet-objected shops within ~100 m that this shop can still object to. */
+export function newcomersNear(shop, shops, nowSec = Date.now() / 1000) {
+  return shops
+    .filter((s) => s.id !== shop.id && s.active && !s.objectedBy && s.registeredAt > shop.registeredAt)
+    .filter((s) => s.owner.toLowerCase() !== shop.owner.toLowerCase()) // your own extra QRs are fine
+    .filter((s) => nowSec - s.registeredAt < REVIEW_PERIOD_S)
+    .map((s) => ({ shop: s, distance: distanceMeters(s, shop) }))
+    .filter((x) => x.distance <= REVIEW_RADIUS_M);
+}

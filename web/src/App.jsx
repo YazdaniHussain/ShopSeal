@@ -1,15 +1,19 @@
 // App shell: the current screen + bottom tab bar with a raised Scan button in the middle.
 // The scanner and result screens are "immersive": they hide the tab bar.
 
+import { lazy, Suspense } from "react";
 import Icon from "./components/Icon.jsx";
 import { useRoute } from "./router.js";
-import DemoQr from "./pages/DemoQr.jsx";
-import History from "./pages/History.jsx";
 import Home from "./pages/Home.jsx";
-import More from "./pages/More.jsx";
-import Install from "./pages/Install.jsx";
-import Register from "./pages/Register.jsx";
-import Verify from "./pages/Verify.jsx";
+
+// Home loads with the app. Other screens (and the heavy camera/QR libraries they use)
+// download only when first opened, so the first screen appears faster.
+const Verify = lazy(() => import("./pages/Verify.jsx"));
+const Register = lazy(() => import("./pages/Register.jsx"));
+const History = lazy(() => import("./pages/History.jsx"));
+const More = lazy(() => import("./pages/More.jsx"));
+const Install = lazy(() => import("./pages/Install.jsx"));
+const DemoQr = lazy(() => import("./pages/DemoQr.jsx"));
 
 const TABS_LEFT = [
   { page: "home", label: "Home", icon: "home" },
@@ -49,7 +53,9 @@ export default function App() {
 
   return (
     <div className={`shell ${immersive ? "immersive" : ""}`}>
-      <div className="screen">{screen}</div>
+      <div className="screen">
+        <Suspense fallback={<div className="screen-loading"><span className="spin" /></div>}>{screen}</Suspense>
+      </div>
 
       {!immersive && (
         <nav className="tabbar">

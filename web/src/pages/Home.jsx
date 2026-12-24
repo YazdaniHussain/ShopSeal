@@ -6,9 +6,8 @@ import EventItem from "../components/EventItem.jsx";
 import { Avatar } from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
 import { distanceMeters, formatDistance, getCurrentLocation } from "../lib/geo.js";
-import { trustOf } from "../lib/verify.js";
+import { newcomersNear, trustOf } from "../lib/verify.js";
 import { useLive } from "../live.jsx";
-import { newcomersNear } from "./History.jsx";
 
 /** Shops owned by the wallet this browser last connected with, and new QRs registered next to them. */
 function neighbourAlerts(shops) {

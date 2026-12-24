@@ -9,8 +9,8 @@ import { connectWallet, friendlyError } from "../lib/chain.js";
 import { EXPLORER } from "../lib/config.js";
 import { formatDate, shortAddress, timeAgo } from "../lib/format.js";
 import { parseUpiQr } from "../lib/upi.js";
-import { distanceMeters, formatDistance } from "../lib/geo.js";
-import { REVIEW_PERIOD_S, REVIEW_RADIUS_M, trustOf } from "../lib/verify.js";
+import { formatDistance } from "../lib/geo.js";
+import { newcomersNear, trustOf } from "../lib/verify.js";
 import { useLive } from "../live.jsx";
 
 export default function History({ shopId }) {
@@ -283,12 +283,3 @@ function OwnerTools({ shop, shops, onDone }) {
   );
 }
 
-/** Newer, not-yet-objected shops within ~100 m that this shop can still object to. */
-export function newcomersNear(shop, shops, nowSec = Date.now() / 1000) {
-  return shops
-    .filter((s) => s.id !== shop.id && s.active && !s.objectedBy && s.registeredAt > shop.registeredAt)
-    .filter((s) => s.owner.toLowerCase() !== shop.owner.toLowerCase()) // your own extra QRs are fine
-    .filter((s) => nowSec - s.registeredAt < REVIEW_PERIOD_S)
-    .map((s) => ({ shop: s, distance: distanceMeters(s, shop) }))
-    .filter((x) => x.distance <= REVIEW_RADIUS_M);
-}
