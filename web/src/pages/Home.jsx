@@ -1,8 +1,12 @@
-// Home screen: what to do first (scan), quick actions, live activity from the chain, how it works.
+// Home screen: what ShopSeal is, registered shops near you, live activity from the chain, how it works.
+// Scanning starts from the round button in the tab bar, so it is not repeated here.
 
+import { useState } from "react";
 import EventItem from "../components/EventItem.jsx";
+import { Avatar } from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
-import { formatDistance } from "../lib/geo.js";
+import { distanceMeters, formatDistance, getCurrentLocation } from "../lib/geo.js";
+import { trustOf } from "../lib/verify.js";
 import { useLive } from "../live.jsx";
 import { newcomersNear } from "./History.jsx";
 
@@ -14,13 +18,6 @@ function neighbourAlerts(shops) {
   const mine = shops.filter((s) => s.active && s.owner.toLowerCase() === owner.toLowerCase());
   return mine.flatMap((m) => newcomersNear(m, shops).map((n) => ({ mine: m, ...n })));
 }
-
-const ACTIONS = [
-  { href: "#/verify", icon: "scan", label: "Scan QR" },
-  { href: "#/register", icon: "shieldCheck", label: "Register shop" },
-  { href: "#/history", icon: "store", label: "All shops" },
-  { href: "#/demo", icon: "qr", label: "Demo QRs" },
-];
 
 const HOW = [
   { n: "1", title: "Shop saves its QR", text: "The owner scans the sticker already on the counter. Its UPI ID and the shop's location go on the blockchain." },
@@ -57,10 +54,8 @@ export default function Home() {
       <section className="feature">
         <div className="feature-text">
           <h2>Is this QR really the shop's?</h2>
-          <p>Scammers stick their own QR over the shop's. Check it in two seconds before you pay.</p>
-          <a href="#/verify" className="btn-light">
-            <Icon name="scan" size={20} /> Scan now
-          </a>
+          <p>Scammers stick their own QR over the shop's. Tap the scan button below to check it before you pay.</p>
+          <span className="feature-tags">Free · No wallet · No sign-up</span>
         </div>
         <div className="feature-art" aria-hidden="true">
           <Icon name="qr" size={64} stroke={1.4} />
@@ -79,14 +74,7 @@ export default function Home() {
         </a>
       ))}
 
-      <section className="quick">
-        {ACTIONS.map((a) => (
-          <a key={a.label} href={a.href} className="quick-item">
-            <span className="quick-icon"><Icon name={a.icon} size={24} /></span>
-            <span>{a.label}</span>
-          </a>
-        ))}
-      </section>
+      <NearYou shops={live.shops} />
 
       <section className="panel">
         <div className="panel-head">
@@ -128,5 +116,80 @@ export default function Home() {
         Test version on the Sepolia network with made-up UPI IDs. ShopSeal never moves money; it only checks the code.
       </p>
     </div>
+  );
+}
+
+// ---------- Registered shops near you ----------
+
+const NEAR_RADIUS_M = 2000;
+const TRUST = {
+  trusted: { text: "Trusted", tone: "good" },
+  review: { text: "Under review", tone: "warn" },
+  objected: { text: "Objected", tone: "bad" },
+};
+
+/** One tap: read the phone's location and list the closest registered shops from the blockchain. */
+function NearYou({ shops }) {
+  const [state, setState] = useState({ stage: "idle" }); // idle | busy | done | error
+
+  async function locate() {
+    setState({ stage: "busy" });
+    try {
+      setState({ stage: "done", location: await getCurrentLocation() });
+    } catch (err) {
+      setState({ stage: "error", message: err.message });
+    }
+  }
+
+  const near =
+    state.stage === "done"
+      ? shops
+          .filter((s) => s.active)
+          .map((s) => ({ shop: s, distance: distanceMeters(state.location, s), trust: trustOf(s, shops) }))
+          .filter((x) => x.distance <= NEAR_RADIUS_M)
+          .sort((a, b) => a.distance - b.distance)
+          .slice(0, 4)
+      : [];
+
+  return (
+    <section className="panel near">
+      <div className="panel-head">
+        <h3>Registered shops near you</h3>
+        {state.stage === "done" && <button className="text-btn small" onClick={locate}>Refresh</button>}
+      </div>
+      {state.stage === "idle" && (
+        <button className="near-start" onClick={locate}>
+          <span className="location-icon"><Icon name="pin" size={20} /></span>
+          <span>
+            <strong>Use my location</strong>
+            <span>See which shops within 2 km are on the register before you pay</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </button>
+      )}
+      {state.stage === "busy" && <p className="near-msg"><span className="spin" /> Finding your location…</p>}
+      {state.stage === "error" && (
+        <p className="near-msg">{state.message} <button className="text-btn small" onClick={locate}>Try again</button></p>
+      )}
+      {state.stage === "done" && near.length === 0 && (
+        <p className="near-msg">No registered shops within 2 km yet. If a shop near you isn't listed, ShopSeal can't verify its QR.</p>
+      )}
+      {near.length > 0 && (
+        <ul className="activity-list">
+          {near.map(({ shop, distance, trust }) => (
+            <li key={shop.id} className="activity">
+              <a className="activity-link" href={`#/history/${shop.id}`}>
+                <Avatar name={shop.name} id={shop.id} size={42} />
+                <span className="activity-main">
+                  <span className="activity-title">{shop.name}</span>
+                  <span className="activity-sub"><span className={`status-text ${TRUST[trust].tone}`}>{TRUST[trust].text}</span> · {shop.upiId}</span>
+                </span>
+                <span className="activity-time">{formatDistance(distance)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
