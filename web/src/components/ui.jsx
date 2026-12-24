@@ -19,7 +19,7 @@ export function AppBar({ title, back, right }) {
 }
 
 /** Coloured circle with the shop's first letter, like contact avatars in payment apps. */
-const AVATAR_COLOURS = ["#16456f", "#c85d06", "#2f7a5b", "#8a3b2e", "#3d6b8f", "#a0702a", "#5a5f2c", "#7b4b6a"];
+const AVATAR_COLOURS = ["#0f5c63", "#c27c0e", "#7a3e2e", "#3f6e4a", "#6a4c7d", "#a0522d", "#2e7d74", "#6b6b2a"];
 export function Avatar({ name = "?", id = 0, size = 44 }) {
   const letter = name.trim().charAt(0).toUpperCase() || "?";
   return (
