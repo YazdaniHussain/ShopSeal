@@ -67,7 +67,8 @@ function ShopList() {
               trail={
                 <span className="trail-stack">
                   {!s.active && <span className="status-text bad">Closed</span>}
-                  {s.active && changed.has(s.id) && <span className="status-text warn">Changed</span>}
+                  {s.active && s.objectedBy > 0 && <span className="status-text bad">Objected</span>}
+                  {s.active && !s.objectedBy && changed.has(s.id) && <span className="status-text warn">Changed</span>}
                   <span>{timeAgo(s.registeredAt).replace(" ago", "")}</span>
                 </span>
               }

@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "icons"
-INK, PAPER, GREEN = (69, 55, 230), (255, 255, 255), (12, 154, 85)
+INK, PAPER, GREEN = (22, 69, 111), (255, 255, 255), (12, 154, 85)
 
 
 def draw(size, maskable=False):
